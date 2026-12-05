@@ -1,0 +1,127 @@
+import os
+import sqlite3
+import subprocess
+import ipaddress
+import time
+from collections import defaultdict
+from typing import Dict, List, Any
+
+# Load the Stripe secret key from environment variable
+STRIPE_SECRET_KEY = os.getenv('STRIPE_SECRET_KEY')
+if not STRIPE_SECRET_KEY:
+    raise RuntimeError('Stripe secret key not set in environment')
+
+
+# ----------------------------------------------------------------------
+# Simple authentication/authorization helpers (replace with real logic)
+# ----------------------------------------------------------------------
+def verify_token(token: str, username: str) -> bool:
+    """
+    Placeholder token verification.
+    In a real system, verify JWT signatures, expiration, etc.
+    Here we accept tokens of the form "valid-<username>".
+    """
+    return token == f"valid-{username}"
+
+
+def is_admin(username: str) -> bool:
+    """
+    Placeholder admin check.
+    Replace with real role lookup.
+    """
+    return username.lower() == "admin"
+
+
+# ----------------------------------------------------------------------
+# Rate‑limiting infrastructure for ping_server
+# ----------------------------------------------------------------------
+_RATE_LIMIT = 5          # max requests
+_RATE_WINDOW = 60        # seconds
+_rate_limit_store: Dict[str, List[float]] = defaultdict(list)
+
+
+def _is_rate_limited(user_id: str) -> bool:
+    now = time.time()
+    timestamps = _rate_limit_store[user_id]
+    # Keep only timestamps within the window
+    _rate_limit_store[user_id] = [t for t in timestamps if now - t < _RATE_WINDOW]
+    return len(_rate_limit_store[user_id]) >= _RATE_LIMIT
+
+
+# ----------------------------------------------------------------------
+# Secure user data retrieval
+# ----------------------------------------------------------------------
+def get_user_data(username: str, requester: str, auth_token: str) -> List[tuple]:
+    """
+    Retrieve user data after authenticating and authorizing the requester.
+
+    Args:
+        username: Target user whose data is requested.
+        requester: Username of the caller.
+        auth_token: Authentication token for the caller.
+
+    Returns:
+        List of rows from the users table.
+
+    Raises:
+        PermissionError: If authentication fails or requester lacks permission.
+    """
+    if not verify_token(auth_token, requester):
+        raise PermissionError("Invalid authentication token.")
+
+    if requester != username and not is_admin(requester):
+        raise PermissionError("Insufficient permissions to access user data.")
+
+    conn = sqlite3.connect("users.db")
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
+        result = cursor.fetchall()
+    finally:
+        conn.close()
+    return result
+
+
+# ----------------------------------------------------------------------
+# Secure ping utility with authentication and rate limiting
+# ----------------------------------------------------------------------
+def ping_server(ip_address: str, requester: str, auth_token: str) -> str:
+    """
+    Ping a host after verifying the caller and applying rate limiting.
+
+    Args:
+        ip_address: Target IP address.
+        requester: Username of the caller.
+        auth_token: Authentication token for the caller.
+
+    Returns:
+        The stdout of the ping command if successful, otherwise stderr.
+
+    Raises:
+        PermissionError: If authentication fails.
+        RuntimeError: If the caller exceeds the rate limit.
+        ValueError: If the IP address format is invalid.
+    """
+    # Authentication
+    if not verify_token(auth_token, requester):
+        raise PermissionError("Invalid authentication token.")
+
+    # Rate limiting
+    if _is_rate_limited(requester):
+        raise RuntimeError("Rate limit exceeded. Try again later.")
+    _rate_limit_store[requester].append(time.time())
+
+    # Validate IP address format
+    try:
+        ipaddress.ip_address(ip_address)
+    except ValueError as exc:
+        raise ValueError("Invalid IP address format.") from exc
+
+    # Execute ping safely without invoking a shell
+    result = subprocess.run(
+        ["ping", "-c", "4", ip_address],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout if result.returncode == 0 else result.stderr

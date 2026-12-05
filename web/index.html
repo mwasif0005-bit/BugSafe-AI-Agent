@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS-SENTINEL X | Autonomous Cyber Defense Command</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #03060d; color: #e2e8f0; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .cyber-grid {
+      background-image: radial-gradient(rgba(14, 165, 233, 0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .glass-card {
+      background: rgba(11, 18, 33, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .agent-active {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+      transform: translateY(-2px);
+    }
+    .agent-red-active {
+      border-color: #f43f5e !important;
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.45);
+      transform: translateY(-2px);
+    }
+    .agent-green-active {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
+      transform: translateY(-2px);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+  </style>
+</head>
+<body class="cyber-grid min-h-screen flex flex-col">
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="border-b border-sky-500/20 bg-slate-950/90 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-600 to-purple-700 flex items-center justify-center font-extrabold text-white shadow-lg shadow-sky-500/30 mono text-lg">
+          AX
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-wider text-white flex items-center gap-2">
+            AEGIS-SENTINEL <span class="text-sky-400">X</span>
+            <span class="text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/40 mono">XBOW + SWE-AGENT HYBRID</span>
+          </h1>
+          <p class="text-xs text-slate-400">Cross-File Taint Engine • Live Exploit Differential Proof • Autonomous Self-Healing</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="ws-status" class="flex items-center gap-2 text-xs mono px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Connecting Telemetry...
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-6 py-8 flex-1 space-y-6">
+
+    <!-- TARGET ACQUISITION BAR -->
+    <section class="glass-card rounded-2xl p-6 shadow-2xl">
+      <label class="block text-xs font-semibold uppercase tracking-wider text-sky-400 mb-2 mono">
+        Target Repository URL or Local Codebase Directory
+      </label>
+      <div class="flex flex-col md:flex-row gap-3">
+        <input
+          id="target-input"
+          type="text"
+          value="./test_target"
+          placeholder="e.g., ./test_target OR https://github.com/username/repo"
+          class="flex-1 bg-slate-950/90 border border-slate-700 focus:border-sky-400 rounded-xl px-4 py-3.5 text-sm mono text-white outline-none transition"
+        />
+        <button
+          id="scan-btn"
+          onclick="startAutonomousScan()"
+          class="bg-gradient-to-r from-sky-500 via-indigo-600 to-purple-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg shadow-sky-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>⚡ ENGAGE AUTONOMOUS AGENTS</span>
+        </button>
+      </div>
+      <div class="mt-3 flex flex-wrap gap-2 text-xs text-slate-400">
+        <span>Quick Targets:</span>
+        <button onclick="setTarget('./test_target')" class="text-sky-400 hover:underline mono cursor-pointer">./test_target</button>
+        <span>•</span>
+        <button onclick="setTarget('.')" class="text-sky-400 hover:underline mono cursor-pointer">. (Full Aegis Codebase)</button>
+      </div>
+    </section>
+
+    <!-- 4-STAGE AUTONOMOUS PIPELINE -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div id="node-CARTOGRAPHER" class="glass-card rounded-xl p-4 border border-slate-800 transition-all duration-300">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-sky-400 mono">01 // CARTOGRAPHER</span>
+          <span class="text-[10px] text-slate-500 mono">TAINT + OSV</span>
+        </div>
+        <p class="text-sm font-semibold text-white">Call-Graph & Taint Flow</p>
+        <p class="text-xs text-slate-400 mt-1">Cross-file source-to-sink tracking & live Google CVEs.</p>
+      </div>
+
+      <div id="node-RED_TEAM" class="glass-card rounded-xl p-4 border border-slate-800 transition-all duration-300">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-rose-400 mono">02 // RED-TEAM AGENT</span>
+          <span class="text-[10px] text-slate-500 mono">EXPLOIT ENGINE</span>
+        </div>
+        <p class="text-sm font-semibold text-white">Live Payload Synthesis</p>
+        <p class="text-xs text-slate-400 mt-1">Builds executable exploit runner to prove breach.</p>
+      </div>
+
+      <div id="node-BLUE_TEAM" class="glass-card rounded-xl p-4 border border-slate-800 transition-all duration-300">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-indigo-400 mono">03 // BLUE-TEAM AGENT</span>
+          <span class="text-[10px] text-slate-500 mono">ARCHITECT</span>
+        </div>
+        <p class="text-sm font-semibold text-white">Self-Healing Remediation</p>
+        <p class="text-xs text-slate-400 mt-1">Engineers cryptographic fixes & unified Git diff.</p>
+      </div>
+
+      <div id="node-SANDBOX" class="glass-card rounded-xl p-4 border border-slate-800 transition-all duration-300">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-emerald-400 mono">04 // DUAL SANDBOX</span>
+          <span class="text-[10px] text-slate-500 mono">DIFFERENTIAL</span>
+        </div>
+        <p class="text-sm font-semibold text-white">Attack vs. Patch Replay</p>
+        <p class="text-xs text-slate-400 mt-1">Replays live exploit on original vs. patched code.</p>
+      </div>
+    </section>
+
+    <!-- LIVE WEBSOCKET TELEMETRY TERMINAL -->
+    <section class="glass-card rounded-2xl overflow-hidden border border-slate-800">
+      <div class="bg-slate-900/95 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+          <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+          <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+          <span class="text-xs mono text-slate-400 ml-2">LIVE WAR-ROOM TELEMETRY STREAM (/ws/logs)</span>
+        </div>
+        <button onclick="clearTerminal()" class="text-xs mono text-slate-400 hover:text-white cursor-pointer">Clear</button>
+      </div>
+      <div id="terminal-logs" class="p-4 h-48 overflow-y-auto mono text-xs space-y-1.5 bg-slate-950/95">
+        <div class="text-slate-500">[SYSTEM] Aegis-Sentinel X Hybrid Cyber Engine online. Awaiting target coordinates...</div>
+      </div>
+    </section>
+
+    <!-- RESULTS WORKSPACE -->
+    <div id="results-container" class="hidden space-y-6">
+
+      <!-- DELIVERABLES EXPORT BAR -->
+      <section class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 border border-sky-500/30">
+        <div class="flex items-center gap-2.5">
+          <span class="text-sky-400 text-xl">📊</span>
+          <div>
+            <h3 class="text-sm font-bold text-white">Enterprise Audit & DevOps Deliverables</h3>
+            <p class="text-xs text-slate-400">Export board-ready PDF, Git `.patch` diff, Markdown report, or JSON telemetry.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="downloadPDFReport()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-3.5 py-2.5 rounded-lg shadow transition cursor-pointer">
+            📄 PDF Report
+          </button>
+          <button onclick="downloadGitPatch()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2.5 rounded-lg shadow transition cursor-pointer">
+            🔀 Git .patch
+          </button>
+          <button onclick="downloadMarkdownReport()" class="bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs px-3.5 py-2.5 rounded-lg shadow transition cursor-pointer">
+            📝 Markdown
+          </button>
+          <button onclick="downloadJSONReport()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
+            { } JSON
+          </button>
+        </div>
+      </section>
+
+      <!-- TOP METRICS + INTERACTIVE ATTACK TOPOLOGY GRAPH -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- LEFT 4 COLS: SCORE & SUMMARY -->
+        <div class="lg:col-span-4 glass-card rounded-2xl p-6 flex flex-col justify-between space-y-4">
+          <div>
+            <span class="text-xs mono uppercase text-slate-400">Security Posture Score</span>
+            <div class="my-3 flex items-baseline gap-2">
+              <span id="score-value" class="text-5xl font-extrabold text-sky-400 mono">--</span>
+              <span class="text-slate-500 mono">/ 100</span>
+            </div>
+            <p id="project-summary" class="text-xs text-slate-300 leading-relaxed"></p>
+          </div>
+          <div class="pt-3 border-t border-slate-800 space-y-2">
+            <div id="guardrail-box" class="text-xs"></div>
+            <div id="cve-list" class="text-xs space-y-1.5 max-h-32 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT 8 COLS: INTERACTIVE ATTACK-SURFACE TOPOLOGY GRAPH -->
+        <div class="lg:col-span-8 glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <span>🕸️ Live Attack-Surface & Taint Topology Graph</span>
+              </h3>
+              <p class="text-xs text-slate-400">Interactive AST node map (Drag & zoom nodes: Blue = Root, Cyan = File, Indigo = Function, Red = Taint Sink)</p>
+            </div>
+            <span id="taint-count-badge" class="text-xs mono px-2.5 py-1 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">0 Taint Flows</span>
+          </div>
+          <div id="topology-network" class="w-full h-72 rounded-xl bg-slate-950/90 border border-slate-800"></div>
+        </div>
+      </section>
+
+      <!-- SOURCE-TO-SINK TAINT FLOW PATHS -->
+      <section id="taint-section" class="glass-card rounded-2xl p-6 hidden">
+        <h2 class="text-base font-bold text-amber-400 mb-3 mono">🔬 DETERMINISTIC SOURCE-TO-SINK TAINT TRACES</h2>
+        <div id="taint-flows-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs mono"></div>
+      </section>
+
+      <!-- XBOW-STYLE LIVE EXPLOIT REPLAY BATTLE BOX (BEFORE vs AFTER) -->
+      <section id="differential-section" class="glass-card rounded-2xl p-6 hidden border border-emerald-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <span>⚡ Live Differential Exploit Replay (Before-Patch vs. After-Patch)</span>
+              <span id="sandbox-badge" class="text-xs mono px-2.5 py-0.5 rounded"></span>
+            </h2>
+            <p id="patch-file-label" class="text-xs mono text-slate-400 mt-1"></p>
+          </div>
+          <button
+            id="apply-patch-btn"
+            onclick="applyVerifiedPatch()"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+          >
+            ✅ APPROVE & APPLY VERIFIED PATCH TO DISK
+          </button>
+        </div>
+
+        <!-- BEFORE vs AFTER DUAL TERMINALS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+          <div class="rounded-xl overflow-hidden border border-rose-500/40 bg-rose-950/20">
+            <div class="bg-rose-950/60 px-4 py-2 border-b border-rose-500/30 flex items-center justify-between">
+              <span class="text-xs font-bold text-rose-400 mono">🚨 PHASE A: EXPLOIT ON ORIGINAL CODE</span>
+              <span id="breach-status-tag" class="text-[10px] mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">BREACH TEST</span>
+            </div>
+            <pre id="before-patch-terminal" class="p-4 text-xs mono text-rose-200 whitespace-pre-wrap max-h-44 overflow-y-auto"></pre>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border border-emerald-500/40 bg-emerald-950/20">
+            <div class="bg-emerald-950/60 px-4 py-2 border-b border-emerald-500/30 flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400 mono">🛡️ PHASE B: REPLAY ON PATCHED CODE</span>
+              <span id="defense-status-tag" class="text-[10px] mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">DEFENSE TEST</span>
+            </div>
+            <pre id="after-patch-terminal" class="p-4 text-xs mono text-emerald-200 whitespace-pre-wrap max-h-44 overflow-y-auto"></pre>
+          </div>
+        </div>
+
+        <!-- LINE-BY-LINE UNIFIED GIT DIFF VIEWER -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-sky-400 mono">🔀 UNIFIED GIT DIFF (- Vulnerable Lines / + Hardened Lines)</span>
+          </div>
+          <div id="unified-diff-viewer" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs mono overflow-x-auto max-h-96 space-y-0.5"></div>
+        </div>
+      </section>
+
+      <!-- ADVERSARIAL FINDINGS (RED TEAM VS BLUE TEAM) -->
+      <section class="glass-card rounded-2xl p-6">
+        <h2 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+          <span>⚔️ Adversarial Vulnerability Breakdown (Red-Team PoCs vs. Blue-Team Fixes)</span>
+        </h2>
+        <div id="findings-list" class="space-y-4"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    let currentAuditReport = null;
+    let currentPatchData = null;
+    let currentTargetName = "./test_target";
+
+    function setTarget(val) {
+      document.getElementById('target-input').value = val;
+    }
+
+    function clearTerminal() {
+      document.getElementById('terminal-logs').innerHTML = '';
+    }
+
+    function appendLog(agent, message) {
+      const term = document.getElementById('terminal-logs');
+      const time = new Date().toLocaleTimeString();
+      let color = 'text-sky-400';
+      if (agent === 'RED_TEAM') color = 'text-rose-400';
+      else if (agent === 'BLUE_TEAM') color = 'text-indigo-400';
+      else if (agent === 'SANDBOX' || agent === 'DEFENSE_APPLIED') color = 'text-emerald-400';
+      else if (agent === 'ERROR') color = 'text-red-500';
+      else if (agent === 'THREAT_INTEL') color = 'text-amber-400';
+
+      const line = document.createElement('div');
+      line.innerHTML = `<span class="text-slate-600">[${time}]</span> <span class="font-bold ${color}">[${agent}]</span> <span class="text-slate-200">${escapeHtml(message)}</span>`;
+      term.appendChild(line);
+      term.scrollTop = term.scrollHeight;
+
+      highlightAgentNode(agent);
+    }
+
+    function highlightAgentNode(agent) {
+      ['CARTOGRAPHER', 'RED_TEAM', 'BLUE_TEAM', 'SANDBOX'].forEach(id => {
+        const el = document.getElementById('node-' + id);
+        if (el) el.classList.remove('agent-active', 'agent-red-active', 'agent-green-active');
+      });
+      if (agent === 'THREAT_INTEL') agent = 'CARTOGRAPHER';
+      const activeEl = document.getElementById('node-' + agent);
+      if (activeEl) {
+        if (agent === 'RED_TEAM') activeEl.classList.add('agent-red-active');
+        else if (agent === 'SANDBOX') activeEl.classList.add('agent-green-active');
+        else activeEl.classList.add('agent-active');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function connectWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${window.location.host}/ws/logs`);
+      const statusEl = document.getElementById('ws-status');
+
+      ws.onopen = () => {
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Telemetry Online`;
+        statusEl.classList.replace('text-slate-400', 'text-emerald-400');
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        appendLog(data.agent, data.message);
+      };
+
+      ws.onclose = () => {
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Reconnecting...`;
+        setTimeout(connectWebSocket, 2000);
+      };
+    }
+    connectWebSocket();
+
+    async function startAutonomousScan() {
+      const target = document.getElementById('target-input').value.trim();
+      if (!target) return alert('Please enter a local directory path or GitHub URL.');
+      currentTargetName = target;
+
+      const btn = document.getElementById('scan-btn');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin">⏳</span> AGENTS ENGAGED...`;
+      document.getElementById('results-container').classList.add('hidden');
+      appendLog('SYSTEM', `Initiating Aegis-Sentinel X Hybrid Audit on: ${target}`);
+
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Audit failed');
+
+        currentAuditReport = data;
+        renderAuditReport(data);
+        appendLog('SYSTEM', 'Differential Exploit Replay & Taint Topology Complete.');
+      } catch (err) {
+        appendLog('ERROR', err.message);
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>⚡ ENGAGE AUTONOMOUS AGENTS</span>`;
+      }
+    }
+
+    function renderTopologyGraph(topology) {
+      const container = document.getElementById('topology-network');
+      if (!topology || !topology.nodes || topology.nodes.length === 0) {
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-xs mono text-slate-500">No Python AST topology nodes found.</div>`;
+        return;
+      }
+
+      const seenIds = new Set();
+      const visNodes = [];
+
+      topology.nodes.forEach(n => {
+        if (!n.id || seenIds.has(n.id)) return;
+        seenIds.add(n.id);
+
+        let color = { background: '#0284c7', border: '#38bdf8' };
+        let shape = 'dot';
+        let size = 16;
+
+        if (n.type === 'root') {
+          color = { background: '#4f46e5', border: '#818cf8' };
+          shape = 'hexagon';
+          size = 24;
+        } else if (n.type === 'file') {
+          color = { background: '#0f766e', border: '#2dd4bf' };
+          shape = 'box';
+        } else if (n.type === 'function') {
+          color = { background: '#1e293b', border: '#64748b' };
+          size = 12;
+        } else if (n.type === 'vulnerability') {
+          color = { background: '#e11d48', border: '#fda4af' };
+          shape = 'diamond';
+          size = 20;
+        }
+
+        visNodes.push({
+          id: n.id,
+          label: n.label,
+          color: color,
+          shape: shape,
+          size: size,
+          font: { color: '#f8fafc', size: 11, face: 'JetBrains Mono' }
+        });
+      });
+
+      const visEdges = (topology.edges || [])
+        .filter(e => seenIds.has(e.source) && seenIds.has(e.target))
+        .map(e => ({
+          from: e.source,
+          to: e.target,
+          arrows: 'to',
+          color: { color: e.type === 'taint_sink' ? '#f43f5e' : '#334155' },
+          width: e.type === 'taint_sink' ? 2.5 : 1
+        }));
+
+      const networkData = {
+        nodes: new vis.DataSet(visNodes),
+        edges: new vis.DataSet(visEdges)
+      };
+
+      const options = {
+        physics: { stabilization: true, barnesHut: { gravitationalConstant: -2500 } },
+        interaction: { hover: true, zoomView: true }
+      };
+
+      new vis.Network(container, networkData, options);
+    }
+
+    function renderUnifiedDiff(diffText) {
+      const container = document.getElementById('unified-diff-viewer');
+      if (!diffText || !diffText.trim()) {
+        container.innerHTML = `<div class="text-slate-500">No diff lines generated.</div>`;
+        return;
+      }
+
+      container.innerHTML = diffText.split('\n').map(line => {
+        if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('@@')) {
+          return `<div class="text-sky-400 font-bold">${escapeHtml(line)}</div>`;
+        } else if (line.startsWith('+')) {
+          return `<div class="bg-emerald-500/15 text-emerald-300 px-2 rounded">${escapeHtml(line)}</div>`;
+        } else if (line.startsWith('-')) {
+          return `<div class="bg-rose-500/15 text-rose-300 px-2 rounded">${escapeHtml(line)}</div>`;
+        }
+        return `<div class="text-slate-400 px-2">${escapeHtml(line)}</div>`;
+      }).join('');
+    }
+
+    function renderAuditReport(report) {
+      document.getElementById('results-container').classList.remove('hidden');
+
+      // Score & Summary
+      const scoreEl = document.getElementById('score-value');
+      scoreEl.textContent = report.security_score;
+      scoreEl.className = `text-5xl font-extrabold mono ${report.security_score >= 80 ? 'text-emerald-400' : report.security_score >= 50 ? 'text-amber-400' : 'text-rose-500'}`;
+      document.getElementById('project-summary').textContent = report.project_summary;
+
+      // Guardrails & CVEs
+      const gBox = document.getElementById('guardrail-box');
+      if (report.guardrail_alerts && report.guardrail_alerts.length > 0) {
+        gBox.innerHTML = `<div class="p-2 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 font-semibold">🚨 Prompt Injection: ${escapeHtml(report.guardrail_alerts[0])}</div>`;
+      } else {
+        gBox.innerHTML = `<div class="text-emerald-400 mono">✔ AI Prompt-Injection Guardrail: Clean</div>`;
+      }
+
+      const cveList = document.getElementById('cve-list');
+      if (report.cve_vulnerabilities && report.cve_vulnerabilities.length > 0) {
+        cveList.innerHTML = report.cve_vulnerabilities.map(c => `
+          <div class="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 mono">
+            ${escapeHtml(c.cve_id)} (${escapeHtml(c.package)}@${escapeHtml(c.version)})
+          </div>
+        `).join('');
+      } else {
+        cveList.innerHTML = `<div class="text-emerald-400 mono">✔ Zero known CVEs in dependencies</div>`;
+      }
+
+      // Render Interactive Attack Topology Graph
+      renderTopologyGraph(report.topology_graph);
+
+      // Taint Flows
+      const taintFlows = report.taint_flows || [];
+      document.getElementById('taint-count-badge').textContent = `${taintFlows.length} Taint Flows`;
+      const taintSec = document.getElementById('taint-section');
+      if (taintFlows.length > 0) {
+        taintSec.classList.remove('hidden');
+        document.getElementById('taint-flows-list').innerHTML = taintFlows.map(tf => `
+          <div class="p-3 rounded-xl bg-amber-950/20 border border-amber-500/30">
+            <div class="font-bold text-amber-300">${escapeHtml(tf.vulnerability)} [${tf.severity}]</div>
+            <div class="text-slate-300 mt-1">${escapeHtml(tf.trace)}</div>
+          </div>
+        `).join('');
+      } else {
+        taintSec.classList.add('hidden');
+      }
+
+      // Differential Replay & Unified Git Diff
+      const diffSec = document.getElementById('differential-section');
+      if (report.verified_patches && report.verified_patches.length > 0) {
+        const vp = report.verified_patches[0];
+        currentPatchData = vp;
+        diffSec.classList.remove('hidden');
+        document.getElementById('patch-file-label').textContent = `Target File: ${vp.file_path} (Self-Healing Cycles: ${vp.attempts_used})`;
+
+        const badge = document.getElementById('sandbox-badge');
+        if (vp.sandbox_passed) {
+          badge.textContent = `✔ DIFFERENTIAL PROOF VERIFIED`;
+          badge.className = `text-xs mono px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40`;
+        } else {
+          badge.textContent = `⚠ VERIFICATION REVIEW`;
+          badge.className = `text-xs mono px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/40`;
+        }
+
+        document.getElementById('before-patch-terminal').textContent = vp.before_patch_output || 'No output';
+        document.getElementById('after-patch-terminal').textContent = vp.after_patch_output || 'No output';
+        renderUnifiedDiff(vp.unified_diff);
+
+        const applyBtn = document.getElementById('apply-patch-btn');
+        if (report.is_remote_repo) {
+          applyBtn.classList.add('hidden');
+        } else {
+          applyBtn.classList.remove('hidden');
+        }
+      } else {
+        diffSec.classList.add('hidden');
+      }
+
+      // Adversarial Findings
+      const fList = document.getElementById('findings-list');
+      if (!report.findings || report.findings.length === 0) {
+        fList.innerHTML = `<div class="text-emerald-400 mono text-sm">No critical vulnerabilities detected!</div>`;
+      } else {
+        fList.innerHTML = report.findings.map(f => {
+          const badgeColor = f.severity === 'CRITICAL' ? 'bg-rose-500/20 text-rose-400 border-rose-500/40' :
+                             f.severity === 'HIGH' ? 'bg-amber-500/20 text-amber-400 border-amber-500/40' :
+                             'bg-sky-500/20 text-sky-400 border-sky-500/40';
+          return `
+            <div class="border border-slate-800 rounded-xl p-5 bg-slate-950/70 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-bold text-white text-base">${escapeHtml(f.vulnerability_type)}</div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs mono text-slate-400">${escapeHtml(f.file_path)} : Line ${f.line_number}</span>
+                  <span class="text-xs mono font-bold px-2.5 py-0.5 rounded border ${badgeColor}">${f.severity}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div class="p-3 rounded-lg bg-rose-950/30 border border-rose-500/20">
+                  <div class="font-bold text-rose-400 mono mb-1">⚔️ RED-TEAM EXPLOIT PoC</div>
+                  <p class="text-slate-300 whitespace-pre-wrap">${escapeHtml(f.red_team_exploit_poc)}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-sky-950/30 border border-sky-500/20">
+                  <div class="font-bold text-sky-400 mono mb-1">🛡️ BLUE-TEAM REMEDIATION</div>
+                  <p class="text-slate-300 mb-2">${escapeHtml(f.blue_team_explanation)}</p>
+                  <pre class="bg-slate-950 p-2 rounded text-emerald-300 mono overflow-x-auto">${escapeHtml(f.secure_patch_snippet)}</pre>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // EXPORTS
+    function downloadPDFReport() {
+      if (!currentAuditReport) return;
+      const r = currentAuditReport;
+      const pdfWrapper = document.createElement('div');
+      pdfWrapper.style.padding = '28px';
+      pdfWrapper.style.fontFamily = 'Inter, Arial, sans-serif';
+      pdfWrapper.style.color = '#0f172a';
+      pdfWrapper.style.backgroundColor = '#ffffff';
+
+      const findingsHtml = (r.findings || []).map((f, idx) => `
+        <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 12px; page-break-inside: avoid;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <strong style="font-size: 13px;">${idx + 1}. ${escapeHtml(f.vulnerability_type)}</strong>
+            <span style="font-size: 11px; font-weight: bold; color: #dc2626;">${f.severity} | Line ${f.line_number}</span>
+          </div>
+          <div style="font-size: 11px; color: #475569; margin-bottom: 6px;">File: <code>${escapeHtml(f.file_path)}</code></div>
+          <div style="font-size: 11px; margin-bottom: 4px;"><strong>Red-Team PoC:</strong> ${escapeHtml(f.red_team_exploit_poc)}</div>
+          <div style="font-size: 11px;"><strong>Blue-Team Fix:</strong> ${escapeHtml(f.blue_team_explanation)}</div>
+        </div>
+      `).join('');
+
+      pdfWrapper.innerHTML = `
+        <div style="border-bottom: 3px solid #0284c7; padding-bottom: 10px; margin-bottom: 16px;">
+          <h1 style="margin: 0; font-size: 20px;">AEGIS-SENTINEL X — EXECUTIVE SECURITY AUDIT</h1>
+          <p style="margin: 4px 0 0; font-size: 11px; color: #475569;">Target: <strong>${escapeHtml(currentTargetName)}</strong> | Score: <strong>${r.security_score}/100</strong></p>
+        </div>
+        <p style="font-size: 12px; line-height: 1.5; color: #334155;">${escapeHtml(r.project_summary)}</p>
+        <h2 style="font-size: 15px; margin-top: 16px;">Adversarial Vulnerability Findings (${(r.findings || []).length})</h2>
+        ${findingsHtml}
+      `;
+
+      html2pdf().set({
+        margin: 0.4,
+        filename: 'AEGIS_SENTINEL_X_Report.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      }).from(pdfWrapper).save();
+    }
+
+    function downloadGitPatch() {
+      if (!currentPatchData || !currentPatchData.unified_diff) return alert('No Git diff available.');
+      triggerFileDownload(currentPatchData.unified_diff, 'aegis_security_fix.patch', 'text/plain');
+    }
+
+    function downloadMarkdownReport() {
+      if (!currentAuditReport) return;
+      const r = currentAuditReport;
+      let md = `# 🛡️ AEGIS-SENTINEL X — Executive Security Audit\n- **Target:** \`${currentTargetName}\`\n- **Score:** ${r.security_score}/100\n\n## Summary\n${r.project_summary}\n\n`;
+      (r.findings || []).forEach((f, i) => {
+        md += `### ${i + 1}. ${f.vulnerability_type} (${f.severity})\n- **File:** \`${f.file_path}:${f.line_number}\`\n- **Red-Team PoC:** ${f.red_team_exploit_poc}\n- **Blue-Team Fix:** ${f.blue_team_explanation}\n\n`;
+      });
+      triggerFileDownload(md, 'AEGIS_SENTINEL_X_Audit.md', 'text/markdown');
+    }
+
+    function downloadJSONReport() {
+      if (!currentAuditReport) return;
+      triggerFileDownload(JSON.stringify(currentAuditReport, null, 2), 'AEGIS_SENTINEL_X_Audit.json', 'application/json');
+    }
+
+    function triggerFileDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    async function applyVerifiedPatch() {
+      if (!currentPatchData) return;
+      if (!confirm(`Apply sandbox-verified patch to ${currentPatchData.file_path}?`)) return;
+      try {
+        const res = await fetch('/api/apply-patch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            file_path: currentPatchData.file_path,
+            patched_code: currentPatchData.patched_full_code
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Patch apply failed');
+        alert(`✅ Patch applied! Backup saved at: ${data.backup}`);
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
